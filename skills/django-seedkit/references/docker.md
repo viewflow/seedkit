@@ -234,7 +234,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 # DJANGO_DEBUG=True unlocks dev defaults so collectstatic boots without
 # real SECRET_KEY / DATABASE_URL. SETTINGS_MODULE → production so STORAGES
 # (manifest static storage) applies; otherwise manage.py uses local.py.
-# Split layout: `config.settings.production`; single-file: `config.settings`.
+# Split layout only. For single-file settings use the replacement below.
 RUN DJANGO_SETTINGS_MODULE=config.settings.production DJANGO_DEBUG=True \
     /opt/venv/bin/python manage.py collectstatic --noinput
 
@@ -261,19 +261,33 @@ USER django
 CMD ["gunicorn", "config.wsgi", "--bind", "0.0.0.0:8000", "--max-requests", "1000", "--max-requests-jitter", "100", "--access-logfile", "-"]
 ```
 
+### Single-file settings
+
+Replace the builder's `collectstatic` step with this one for local static files. `DEBUG=False` selects WhiteNoise's manifest backend and keeps development packages out of the build. Use the same command prefix for Tailwind and gettext builds.
+
+```dockerfile
+RUN DJANGO_SETTINGS_MODULE=config.settings DJANGO_DEBUG=False \
+    DJANGO_SECRET_KEY=build-only DATABASE_URL=sqlite:///:memory: \
+    /opt/venv/bin/python manage.py collectstatic --noinput
+```
+
+Add dummy values for required add-on variables to that `RUN` command using the placeholders in `references/ci.md` (for example, `DJANGO_MAIL_HOST=localhost DEFAULT_FROM_EMAIL=test@example.com` for SMTP). For S3, omit `collectstatic` from the build in either layout.
+
+### Runtime
+
 Worker count comes from `WEB_CONCURRENCY` — gunicorn reads it natively and defaults to **1 worker** without it. Set it in `.env.prod`: `2×cores+1` for sync (WSGI) workers, cores for uvicorn workers (`references/async.md`). `--max-requests` + jitter recycle workers periodically so slow memory leaks don't accumulate on a long-lived box.
 
 Common settings — `UV_COMPILE_BYTECODE=1` (pre-compile `.pyc`), `UV_LINK_MODE=copy` (silence hardlink errors), two-step `uv sync` (deps first, project after), `UV_PROJECT_ENVIRONMENT=/opt/venv`. The cache-mount on `/root/.cache/uv` persists uv's wheel cache across builds — Rust-backed deps without a manylinux/aarch64 wheel compile once and the wheel is reused.
 
 ### Waiting for Postgres
 
-No `entrypoint.sh`, no `pg_isready` loop. Compose's `depends_on: condition: service_healthy` (wired on the `db` service in `references/deploy-vps.md`) gates `web` startup until Postgres reports healthy. Migrations run as an explicit one-shot — see `references/deploy-vps.md` and `references/deploy-github-ssh.md`:
+Compose waits for a healthy Postgres service before starting `web`. For a plain VPS, run migrations once before `up -d` (`references/deploy-vps.md`).
 
 ```sh
-docker compose -f deploy/docker-compose.prod.yml run --rm web python manage.py migrate
+docker compose --env-file deploy/.env.prod -f deploy/docker-compose.prod.yml run --rm web python manage.py migrate
 ```
 
-`python` not `uv run` — the runtime image has no uv binary, only `/opt/venv/bin/python` on `PATH`. Keeping the container's job to "run gunicorn" makes restarts cheap and avoids re-running migrations on every replica boot.
+For GitHub SSH, `sh deploy/release.sh deploy` runs the migration on the selected revision (`references/deploy-github-ssh.md`). The runtime image has `/opt/venv/bin/python` on `PATH` and no `uv` binary.
 
 ### Pitfalls
 

@@ -109,11 +109,7 @@ RUN DJANGO_SETTINGS_MODULE=config.settings.production DJANGO_DEBUG=True \
     /opt/venv/bin/python manage.py tailwind build
 ```
 
-The step needs the production settings + `DJANGO_DEBUG=True` shim:
-`manage.py` defaults to `local.py`, which requires env vars (`SECRET_KEY`,
-`DATABASE_URL`) that don't exist at image-build time. `DJANGO_DEBUG=True`
-keeps those gated as dev-only. `/opt/venv/bin/python` because the builder
-stage never puts the venv on `PATH` — only the prod stage does.
+This command uses split settings. For a single settings file, apply the builder environment from `references/docker.md` to `tailwind build` as well.
 
 `tailwind build` produces a minified, purged CSS file at `STATICFILES_DIRS[0] / "css" / "tailwind.css"` (configurable via `TAILWIND_CLI_DIST_CSS`). `collectstatic` then picks it up and WhiteNoise / S3 serves it.
 

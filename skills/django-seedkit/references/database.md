@@ -91,11 +91,13 @@ class CacheRouter:
         return None
 ```
 
-Once during deploy:
+Run this as soon as you configure the cache. Include it after `migrate` in fresh development setup, the `migrate` task and deployment. `migrate` on `default` leaves the `cache` database empty.
 
 ```sh
 uv run manage.py createcachetable --database cache
 ```
+
+Inside containers use `python manage.py createcachetable --database cache`. The Litestream entrypoint below already runs it.
 
 #### Backup — Litestream
 

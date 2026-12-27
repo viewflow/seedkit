@@ -59,7 +59,7 @@ More than 50 Django packages, and most topics offer more than one option — [on
 - **Auth:** [social & password login](https://docs.allauth.org/), [passwordless magic-link login](https://django-mail-auth.readthedocs.io/), [brute-force protection](https://django-axes.readthedocs.io/), [two-factor](https://django-otp-official.readthedocs.io/).
 - **APIs:** [typed REST endpoints](https://django-modern-rest.readthedocs.io/), [Rust-powered high-RPS APIs](https://bolt.farhana.li/), [CORS headers](https://github.com/adamchainz/django-cors-headers).
 - **Billing:** [Stripe payments & subscriptions](https://dj-stripe.dev/).
-- **Async & caching:** [background jobs](https://docs.celeryq.dev/), [an RQ queue](https://github.com/rq/django-rq), [a database-backed queue](https://docs.djangoproject.com/en/stable/topics/tasks/), [scheduled tasks](https://github.com/codingjoe/django-crontask), [async views](https://docs.djangoproject.com/en/stable/topics/async/), [WebSockets](https://channels.readthedocs.io/), [Redis caching](https://github.com/jazzband/django-redis).
+- **Async & caching:** [Celery workers](https://docs.celeryq.dev/), [in-process Django Tasks](https://docs.djangoproject.com/en/stable/topics/tasks/), [scheduled tasks](https://github.com/codingjoe/django-crontask), [async views](https://docs.djangoproject.com/en/stable/topics/async/), [WebSockets](https://channels.readthedocs.io/), [Redis caching](https://github.com/jazzband/django-redis).
 - **Storage & email:** [S3 for static & media](https://django-storages.readthedocs.io/), [WhiteNoise](https://whitenoise.readthedocs.io/), [outbound email](https://anymail.dev/).
 - **Frontend & SEO:** [Tailwind without Node](https://django-tailwind-cli.readthedocs.io/), [meta tags & sitemap](https://docs.djangoproject.com/en/stable/ref/contrib/sitemaps/), [robots.txt](https://django-robots.readthedocs.io/), [translations](https://docs.djangoproject.com/en/stable/topics/i18n/translation/), [GDPR-safe analytics](https://www.goatcounter.com/help/start).
 - **Security:** [security headers](https://docs.djangoproject.com/en/stable/topics/security/), [CSP headers](https://docs.djangoproject.com/en/6.1/howto/csp/), [error tracking](https://docs.sentry.io/platforms/python/integrations/django/), [structured logs](https://www.structlog.org/).
@@ -81,7 +81,7 @@ You can correct all that in your prompt — if you already know the answers. See
 
 ## A cookiecutter alternative for coding agents
 
-A cookiecutter hands you its choices, and you spend day one deleting. Here you pick: Celery or RQ, allauth or magic links, VPS or Fly. You get only the code for the options you picked.
+A cookiecutter hands you its choices, and you spend day one deleting. You choose between Celery and Django Tasks, allauth and magic links, VPS and Fly. You get only the code for the options you picked.
 
 The output is a normal Django project you own. No wrapper library, no runtime dependency on seedkit, nothing extra to upgrade later.
 
@@ -116,10 +116,10 @@ One run per cell, Claude models only — enough to show a gap this size, not eno
 
 ## Project status and contributing
 
-The results above come from Claude Sonnet 5, Opus 5 and Fable 5. The test harness now targets Sonnet 5.5, Opus 5.5 and Gemini 3.8 Flash, and the numbers will be re-measured on them. Other models (Haiku, GPT) and the deploy targets (VPS, [Fly](https://fly.io/docs/django/), GitHub-SSH) are wired up but less traveled.
+The results above come from Claude Sonnet 5, Opus 5 and Fable 5. The harness now defaults to Claude Sonnet 5.6 for generation and Claude Opus 5.6 for review and scoring. The optional Codex and Antigravity runs use GPT-6.3 Astra and Gemini 4 Neon High. The table above still shows the original runs.
 
 - **Hit a bug or something odd?** [Open an issue](https://github.com/viewflow/seedkit/issues/new). Even a one-line "this broke" helps. A report goes into a [reference file](https://github.com/viewflow/seedkit/tree/main/skills/django-seedkit/references), and every later run gets the fix.
-- **Run it on another model.** Cross-model coverage is what we need most. Point [`train/run-tests.sh`](https://github.com/viewflow/seedkit-examples/blob/main/train/run-tests.sh) at Haiku, GPT, or another Gemini and share the logs.
+- **Run it on another model.** Cross-model coverage is what we need most. Use `BUILD_CLI=codex` or `BUILD_CLI=agy` with [`train/run-tests.sh`](https://github.com/viewflow/seedkit-examples/blob/main/train/run-tests.sh), or set `MODEL` to override the chosen CLI’s default.
 - **Anything bigger:** open an issue first so we can talk it through. A full test cycle takes a couple of hours, so it is worth saving each other a wasted run.
 
 Recent changes are in the [CHANGELOG](./CHANGELOG.md).

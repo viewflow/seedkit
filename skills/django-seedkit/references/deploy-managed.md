@@ -15,6 +15,7 @@ primary_region = "iad"
 
 [env]
   PORT = "8000"
+  DJANGO_SETTINGS_MODULE = "config.settings.production"  # single file uses config.settings
   DJANGO_BEHIND_PROXY = "True"        # Fly's edge terminates TLS
 
 # Required prod settings come from `fly secrets set` (below) — do NOT
@@ -85,4 +86,4 @@ fly deploy
 
 ## Railway / Render
 
-Same pattern: point at `Dockerfile`, set env vars in dashboard, configure release command to `python manage.py migrate` (not `uv run` — the multi-stage runtime image only ships the venv).
+Point at `Dockerfile`. Set `DJANGO_SETTINGS_MODULE=config.settings.production` (single file uses `config.settings`) in the dashboard for both the release and web processes. Run `python manage.py migrate` on release. With S3 use the release command from `references/storage-s3.md`.

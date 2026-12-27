@@ -82,7 +82,7 @@ volumes:
   redis_data:
 ```
 
-AOF + the volume keep queued Celery / RQ jobs across container restarts. `volatile-lru` evicts only keys with a TTL when `maxmemory` is hit — cache entries have one, broker / queue keys don't. Size `--maxmemory` to the box.
+AOF + the volume keep queued Celery jobs across container restarts. `volatile-lru` evicts only keys with a TTL when `maxmemory` is hit — cache entries have one, broker / queue keys don't. Size `--maxmemory` to the box.
 
 `.env.prod`:
 

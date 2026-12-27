@@ -44,11 +44,16 @@ Assume Postgres is already running locally on port 5432 with user `postgres` / p
 
 ## Boot check
 
-Run the checks in order. Before starting processes or services, wrap the shell blocks in a cleanup script that records child PIDs and resources created by this run and removes them on success or failure. Use a unique Compose project name. For host Postgres, reuse only a database created during this case's foundation step; fail if an unrelated database already has the requested name. Later acceptance subsections run from this project's root.
+Run the checks in order. Before starting processes or services, wrap the shell blocks in a cleanup script that records child PIDs and resources created by this run and removes them on success or failure. Use a unique Compose project name. For host Postgres, reuse only a database created during this case's foundation step; fail if an unrelated database already has the requested name. Leave database cleanup to that script.
+
+### Subscription changes
+
+Before running the shell checks, add Django client tests with mocked Stripe calls. Test activation, cancellation and a delayed update carrying the old active status. Access must stay revoked. Deliver the deletion again while a second subscription is trialing and require access to stay enabled. Simulate a failed Stripe lookup and require a retryable response with access unchanged. Use a disposable test database and keep Stripe offline.
+
+### Local checks
 
 ```sh
 set -eu
-createdb shop_db || true
 cd 02-shop
 uv run manage.py tailwind build
 uv run manage.py runserver --noreload &
@@ -71,6 +76,7 @@ curl -sf http://127.0.0.1:8000/ | grep -q 'favicon.svg'
 curl -sf http://127.0.0.1:8000/static/favicon.svg | grep -q '<svg'
 curl -sf http://127.0.0.1:8000/ | grep -q 'property="og:title"'
 curl -sf http://127.0.0.1:8000/sitemap.xml | grep -q '<urlset'
+uv run pytest
 uv run ruff check .
 uv run pyright
 # Pre-commit hooks must install and be idempotent on the generated tree.
@@ -83,7 +89,6 @@ uv run pre-commit run --files $PC_FILES
 # Task runner sanity — mise.toml present.
 test -f mise.toml
 kill "$RUNSERVER_PID"
-dropdb shop_db
 ```
 
 ## Deploy check
@@ -212,7 +217,7 @@ Verify these structural facts:
 
 **Pages + billing**
 - `pages/` app with `IndexView(TemplateView)` wired at `/`. `liveness`, `readiness`, `robots_txt` views live in `config/views.py` (per `healthcheck.md` / `robots.md`); `config/urls.py` wires `path('healthz', ...)`, `path('readyz', ...)` (no trailing slash), and `path('robots.txt', ...)`.
-- `billing/` app with `create_checkout_session`, `customer_portal`, `stripe_webhook` views. Webhook decorated with `@csrf_exempt` AND `@require_POST`. Webhook calls `stripe.Webhook.construct_event(request.body, sig_header, settings.STRIPE_WEBHOOK_SECRET)`.
+- `billing/` app with `create_checkout_session`, `customer_portal`, `stripe_webhook` views. Webhook decorated with `@csrf_exempt` AND `@require_POST`. Webhook verifies the raw request body via `stripe.Webhook.construct_event` and reconciles current customer subscriptions on creation, update and deletion.
 - `STRIPE_PUBLISHABLE_KEY`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` listed in `.env.example`. `billing/` URLs included in `config/urls.py`.
 
 Report only issues that (i) prevent the scaffold from booting, (ii) violate one of the structural assertions above, or (iii) are an outright security hole. Skip nitpicks (docstrings, style, hypothetical scaling, "consider adding X"). Do not propose refactors, abstractions, retries, defensive checks, or hardening the prompt did not ask for. If unsure, omit it. Do NOT create, generate, or modify any files. Do NOT invoke any skill. Be brief; top issues first; "No issues found." is a valid report.

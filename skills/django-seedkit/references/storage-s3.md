@@ -27,7 +27,7 @@ AWS_STORAGE_BUCKET_NAME = env("AWS_STORAGE_BUCKET_NAME", default="" if DEBUG els
 AWS_S3_REGION_NAME = env("AWS_S3_REGION_NAME", default="us-east-1")
 # Non-AWS providers (MinIO, R2, B2, Spaces): set the endpoint, skip
 # AWS_S3_CUSTOM_DOMAIN so django-storages signs URLs against the endpoint.
-AWS_S3_ENDPOINT_URL  = env("AWS_S3_ENDPOINT_URL",  default="")
+AWS_S3_ENDPOINT_URL = env("AWS_S3_ENDPOINT_URL", default="") or None
 AWS_S3_CUSTOM_DOMAIN = env("AWS_S3_CUSTOM_DOMAIN", default="")
 
 # Media to S3 when a bucket is configured (MinIO in dev, real S3 in prod);
@@ -70,16 +70,7 @@ else:
     MEDIA_URL = "/media/"
 ```
 
-In `config/settings/production.py`, flip static to S3. Always set `STATIC_URL`
-in prod — without a fallback, missing `AWS_S3_CUSTOM_DOMAIN` leaves the base
-`/static/` value pointing at a path the prod app does not serve, so every
-admin asset 404s:
-
-Guard the override with `if AWS_STORAGE_BUCKET_NAME:` so ASGI projects
-that load `production.py` in dev (where the bucket env may be empty)
-still boot via the `base.py` FileSystemStorage fallback — without the
-guard, boto3 raises `ParamValidationError: Invalid bucket name ""` on
-every admin asset request.
+Add this block to `config/settings/production.py`. The bucket check keeps local static files working when ASGI loads production settings in development. For a single settings file, use `if not DEBUG and AWS_STORAGE_BUCKET_NAME:` as the first line.
 
 ```python
 if AWS_STORAGE_BUCKET_NAME:
@@ -145,17 +136,11 @@ volumes:
 
 ## Dockerfile — remove build-time collectstatic
 
-The Dockerfile in `references/docker.md` runs `collectstatic` at build. That works for WhiteNoise (local dir baked in) but **fails for S3** — collectstatic uploads to the bucket and needs real AWS credentials, which must not enter the build context. Delete the line:
-
-```dockerfile
-# Delete this RUN — collectstatic moves to deploy.
-# RUN DJANGO_SETTINGS_MODULE=config.settings.production DJANGO_DEBUG=True \
-#     python manage.py collectstatic --noinput
-```
-
-Run `collectstatic` at deploy with real env vars. Patterns below.
+Remove the build-time `collectstatic` step from `references/docker.md`. Run it with production settings and bucket credentials during release. For CI, include the S3 placeholders from `references/ci.md`.
 
 ## VPS — deploy script
+
+Use this sequence for plain VPS deployments. For GitHub SSH, keep `collectstatic` inside `deploy/release.sh` (`references/deploy-github-ssh.md`).
 
 ```sh
 ssh user@vps
@@ -171,6 +156,8 @@ docker compose --env-file deploy/.env.prod -f deploy/docker-compose.prod.yml up 
 Enable versioning on the media bucket (provider console or `aws s3api put-bucket-versioning`) — it's the undo button for accidental overwrites and deletes, and the reason `dbbackup`'s `mediabackup` is skipped on this path.
 
 ## Managed — fly.toml
+
+Keep the `[env]` block from `references/deploy-managed.md` so both commands load the production storage backend. Replace its `[deploy]` block with the following.
 
 ```toml
 [deploy]
@@ -189,4 +176,4 @@ Release command:
 python manage.py migrate && python manage.py collectstatic --noinput
 ```
 
-AWS env vars go in the platform dashboard.
+Set the AWS variables and `DJANGO_SETTINGS_MODULE` in the platform dashboard as described in `references/deploy-managed.md`.

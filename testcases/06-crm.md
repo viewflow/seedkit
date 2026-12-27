@@ -71,7 +71,7 @@ kill "$RUNSERVER_PID"
 
 ### CI acceptance
 
-Before dropping the disposable database, run each generated test-workflow `run:` step locally, in order, with its job and step environment applied. Use a shell with `set -eu`; a nonzero step fails the case. Keep `DJANGO_DEBUG=False`. Supply the workflow's database URL for this case's local Postgres, and only test credentials. Include `lintmigrations`, `makemigrations --check --dry-run`, and pytest; pytest must collect tests and exit 0. Do not replace the workflow commands with easier smoke commands.
+Before dropping the disposable database, run each generated test-workflow `run:` step locally, in order, with its job and step environment applied. Use a shell with `set -eu`; a nonzero step fails the case. Keep `DJANGO_DEBUG=False`. Supply the workflow's database URL for this case's local Postgres, and only test credentials. Include `lintmigrations`, `makemigrations --check --dry-run`, and pytest. Require collected tests to pass. In a temporary copy, remove the `/readyz` route and confirm the health test fails on the missing endpoint. Do not replace the workflow commands with easier smoke commands.
 
 Security settings were declined: ordinary Django checks must pass without adding production hardening merely to satisfy `check --deploy`. Migration linting must remain registered with `DEBUG=False`, and dev-only apps must remain absent from production settings. Record each executed command and its exit status in the run log. Drop only the `silk_db` database created for this run after these checks, including on failure.
 

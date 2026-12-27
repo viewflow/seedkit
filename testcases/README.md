@@ -123,7 +123,9 @@ The runner lives in the sibling [seedkit-examples](https://github.com/viewflow/s
 ./run-tests.sh 02 07        # specific cases
 ```
 
-Each case runs in two isolated phases — build, then review — streaming into one log per run under `seedkit-examples/logs/`. Generated projects land in `seedkit-examples/`. `train/review-logs.sh` then walks those logs and patches this repo from what they surfaced.
+The build, review and scorecard phases share one log per case under `seedkit-examples/logs/`. Each phase starts a fresh agent. Generated projects land in `seedkit-examples/`. `train/review-logs.sh` can apply fixes based on those logs.
+
+`train/agents.sh` defines the model defaults for all runners. Choose the same CLI and `MODEL` for both arms with `BUILD_CLI` and `BASELINE_CLI`. Set `REVIEW_MODEL` or `SCORECARD_MODEL` to override the Claude review or scoring model.
 
 ## When to regenerate
 
@@ -139,12 +141,13 @@ The suite stays at nine projects. Put new acceptance checks in `###` subsections
 
 | Case | Additional acceptance |
 |------|-----------------------|
+| 02 | Reconcile delayed Stripe events against current subscriptions and retry failed lookups. |
 | 03 | A real Celery worker returns its active settings module; all container dev processes use local settings. |
-| 05 | Add WhiteNoise to an existing single-file project, preserve data and source, repeat without duplicate configuration, and boot its production image. |
+| 05 | Add WhiteNoise to an existing single-file project, preserve data and source, repeat without duplicate configuration, and load the admin page and its hashed CSS from the production image. |
 | 06 | Execute generated CI with `DEBUG=False`, security declined, migration linting enabled, and tests collected. |
-| 07 | Boot the production Compose stack, preserve data across restart, and restore a known SQLite record from a disposable Litestream replica. |
-| 08 | Execute the generated release command, check S3 static/media operations, and exercise production web and Bolt processes. |
-| 09 | Check backup integration upgrades with a user edit, loss of DB readiness, and web/worker/config rollback. Inspect image layers for fake env secrets, deploy two local releases, roll back, and restore a database backup into an empty database. |
+| 07 | Verify the local migration task initializes a fresh cache. Boot the production Compose stack, preserve data across restart, and restore a known SQLite record from a disposable Litestream replica. |
+| 08 | Execute the release command with the generated environment, check default AWS endpoints and S3 static/media operations, and exercise production web and Bolt processes. |
+| 09 | Verify the task runner uses the same revision as the release script. Check backup integration upgrades with a user edit, loss of DB readiness, and web/worker/config rollback. Inspect image layers for fake env secrets, deploy two local releases, roll back, and restore a database backup into an empty database. |
 
 For every case, run fenced shell checks with `set -eu` and initialize readiness flags before polling. Register cleanup before starting background processes or creating containers; cleanup must run on failure as well as success. Use unique resource names and remove only resources created by that run. Run each section from the directory it specifies; later sections without `cd` start at the generated project root.
 

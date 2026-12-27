@@ -42,7 +42,7 @@ STORAGES = {
 }
 ```
 
-(Single-file layout: gate both on `not DEBUG`.)
+In a single settings file, wrap this block in `if not DEBUG:`. Use the single-file build command from `references/docker.md` so `collectstatic` writes `staticfiles.json`. Verify that the production image renders `/admin/login/` and serves the hashed CSS it links to.
 
 `CompressedManifestStaticFilesStorage` is the only switch needed for compression + hashed filenames.
 

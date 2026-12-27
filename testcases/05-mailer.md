@@ -96,7 +96,7 @@ docker run --rm --entrypoint python \
   05-orbit-demo:smoke manage.py check
 ```
 
-Also start the image's default Gunicorn command on a dynamically allocated loopback port using the same test environment. Poll `/healthz` with a bounded deadline, then fetch a collected admin CSS asset through WhiteNoise and require status 200 with a CSS content type. Run this check from the built image without installing dev dependencies. Register cleanup before starting containers; remove only this run's containers and image on success or failure.
+Also start the image's default Gunicorn command on a dynamically allocated loopback port using the same test environment. Poll `/healthz` with a bounded deadline. Require `/admin/login/` to return 200, extract a hashed CSS URL from its HTML, then fetch that URL and require status 200 with a CSS content type. A direct request for the unhashed file can succeed with a missing manifest. Run this check from the built image without installing dev dependencies. Register cleanup before starting containers; remove only this run's containers and image on success or failure.
 
 ## Review
 

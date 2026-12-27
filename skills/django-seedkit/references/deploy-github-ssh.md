@@ -118,7 +118,7 @@ main push via `workflow_call`, and both triggers firing doubles every CI run.
 
 On the VPS, give the deploy user read access to the project repository and clone it once into `/srv/{project_slug}`. Use a dedicated checkout and a unique Compose project name for this application. Set `COMPOSE_PROJECT_NAME` in the server env file. On an existing installation, use the current name from `docker compose ls` so the same volumes are selected. Copy `deploy/.env.prod.example` to the gitignored `deploy/.env.prod`, fill in the server credentials and set `GITHUB_REPOSITORY` to the GHCR repository path there. Preserve the server-owned env file when moving an existing deployment into the checkout.
 
-Save as `deploy/release.sh`. Use the same SHA-tagged image for web, workers, beat and other application processes. Keep the container liveness probe on `/healthz`. For SQLite with Litestream omit the migration command (the web entrypoint owns it). With static files on S3 run `compose run --rm web python manage.py collectstatic --noinput` during deployment.
+Save as `deploy/release.sh`. Use the same SHA-tagged image for web, workers, beat and other application processes. Keep the container liveness probe on `/healthz`. For SQLite with Litestream omit the entire deploy-only migration `if` block (the web entrypoint owns it). With static files on S3 run `compose run --rm web python manage.py collectstatic --noinput` during deployment.
 
 ```sh
 #!/bin/sh
@@ -147,6 +147,14 @@ for attempt in $(seq 1 30); do
 done
 echo "Release $IMAGE_TAG failed /readyz" >&2
 exit 1
+```
+
+## Deploy
+
+Push to `main` to run the workflow. For a manual release on the VPS, first check out the commit whose image CI published. Run the same command from the server checkout, including when a task runner is selected.
+
+```sh
+sh deploy/release.sh deploy
 ```
 
 ## Rollback

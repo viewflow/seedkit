@@ -2,7 +2,7 @@
 
 Docs: <https://docs.celeryq.dev/> · <https://docs.celeryq.dev/en/stable/django/first-steps-with-django.html>
 
-Django has no background-task system. Celery is the established Python distributed queue: workers process jobs off a broker (Redis here), with retries, rate limits, schedules (Beat), priority queues, chained workflows. Use it for non-trivial background work — emails, image processing, periodic syncs.
+Celery runs tasks in separate workers using a broker (Redis here). It supports retries, rate limits, schedules (Beat), priority queues and chained workflows. Use it for non-trivial background work — emails, image processing, periodic syncs.
 
 Requires Redis (`references/redis.md`).
 

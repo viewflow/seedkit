@@ -45,9 +45,10 @@ Add fields to whatever model represents a user (or a `Profile`):
 ```python
 stripe_customer_id = models.CharField(max_length=255, blank=True, default="")
 is_subscribed = models.BooleanField(default=False)
+billing_revision = models.PositiveBigIntegerField(default=0, editable=False)
 ```
 
-Run `makemigrations` after adding them. The webhook handlers below flip `is_subscribed` on `customer.subscription.created` / `.updated` / `.deleted`.
+Run `makemigrations` and `migrate` after adding the fields. The webhook updates `is_subscribed` and `billing_revision` together.
 
 Create or retrieve the Stripe customer on first checkout:
 
@@ -111,7 +112,7 @@ def customer_portal(request):
 
 ### Webhook
 
-Stripe sends events to a URL you register in the dashboard. The view must read the raw request body **before** any JSON parsing — use `@csrf_exempt` and avoid body-consuming middleware.
+Verify the signature on the raw request body. [Stripe can deliver events out of order](https://docs.stripe.com/webhooks#event-ordering). On each subscription change, check the customer’s current subscriptions across all pages. A failed lookup or concurrent update returns 503 so Stripe can retry.
 
 ```python
 # billing/views.py
@@ -138,37 +139,39 @@ def stripe_webhook(request):
     if event["type"] in (
         "customer.subscription.created",
         "customer.subscription.updated",
+        "customer.subscription.deleted",
+        "customer.subscription.paused",
+        "customer.subscription.resumed",
     ):
-        _handle_subscription_updated(event["data"]["object"])
-    elif event["type"] == "customer.subscription.deleted":
-        _handle_subscription_deleted(event["data"]["object"])
-    # add more event types as needed
+        try:
+            synced = _sync_subscription(event["data"]["object"]["customer"])
+        except stripe.StripeError:
+            return HttpResponse(status=503)
+        if not synced:
+            return HttpResponse(status=503)
 
     return HttpResponse(status=200)
 
 
-def _handle_subscription_updated(subscription):
-    # Import the concrete model — `get_user_model()` returns a generic type
-    # that hides custom fields from pyright (`stripe_customer_id`, `is_subscribed`).
+def _sync_subscription(customer_id: str) -> bool:
     from users.models import User
-    try:
-        user = User.objects.get(stripe_customer_id=subscription["customer"])
-    except User.DoesNotExist:
-        return
-    # Derive access from status rather than the event name — `.updated` fires
-    # on payment failure too, moving status to `past_due` / `unpaid`.
-    user.is_subscribed = subscription["status"] in ("active", "trialing")
-    user.save(update_fields=["is_subscribed"])
 
-
-def _handle_subscription_deleted(subscription):
-    from users.models import User
+    if not customer_id:
+        return True
     try:
-        user = User.objects.get(stripe_customer_id=subscription["customer"])
+        user = User.objects.get(stripe_customer_id=customer_id)
     except User.DoesNotExist:
-        return
-    user.is_subscribed = False
-    user.save(update_fields=["is_subscribed"])
+        return True
+
+    subscriptions = stripe.Subscription.list(customer=customer_id, limit=100)
+    subscribed = any(
+        sub.status in ("active", "trialing") for sub in subscriptions.auto_paging_iter()
+    )
+    # Retry if another delivery finished while the Stripe request was in flight.
+    updated = User.objects.filter(
+        pk=user.pk, stripe_customer_id=customer_id, billing_revision=user.billing_revision
+    ).update(is_subscribed=subscribed, billing_revision=user.billing_revision + 1)
+    return updated == 1
 ```
 
 ### URLs

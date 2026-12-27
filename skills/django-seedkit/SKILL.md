@@ -2,7 +2,7 @@
 name: django-seedkit
 description: Bootstrap a new Django project, or add components — auth (allauth, magic-link, axes, 2FA), payments (Stripe, dj-stripe), REST (django-modern-rest, django-bolt), Celery / Django Tasks, async views & WebSockets (ASGI, uvicorn worker, django-channels, channels-redis), Tailwind+DaisyUI, favicon, SEO meta tags + sitemap, HTML email templates, S3 storage, structlog, healthchecks, Docker, CI, deploy (VPS / Fly / GitHub-SSH), dbbackup, Sentry/Bugsink — to an existing Django codebase. Use whenever the user wants to scaffold Django, integrate a Django package, set up async / WebSockets, set up production deploys, wire CI/CD, or extend an existing Django project.
 metadata:
-  version: 26.48.4
+  version: 26.52.7
 ---
 
 ## How this skill works
@@ -88,7 +88,7 @@ For new projects: ask every question. For existing projects: only ask about comp
 
 #### 5.3 Data & Storage
 
-1. Cache backend: `sqlite` / `redis` / `locmem` / `none`. **Default `sqlite` when DB=SQLite, else `locmem`.** `sqlite` wires a separate `cache.sqlite3` + `CacheRouter` + `DatabaseCache` (see `references/database.md`); `redis` adds `django-redis` (`references/redis.md`); `locmem` is the per-process in-memory backend.
+1. Cache backend: `sqlite` / `redis` / `locmem` / `none`. **Default `sqlite` when DB=SQLite, else `locmem`.** `sqlite` uses a separate `cache.sqlite3`, `CacheRouter` and `DatabaseCache`. Create the cache table immediately and add that step to local setup (`references/database.md`). Use `django-redis` for `redis` (`references/redis.md`) or per-process memory for `locmem`.
 2. Static + media storage: `whitenoise` / `s3` / `none`. **Default none** — required before production but not for first boot. → `references/storage-whitenoise.md` / `references/storage-s3.md`
 
 #### 5.4 Background & Email
@@ -146,7 +146,7 @@ Wait for the user to confirm the browser login works before §8.
 
 After applying any reference, append the decision and any new commands to `README.md`. Finalize at the end of the run with stack summary and key commands (install, test, migrate, run, deploy). Don't hardcode dependency versions — read them from `pyproject.toml`. If a task runner was applied (§5.1), show task-runner names (`mise run dev`, `just test`) in the README's main command list — not the raw `uv run …` invocations.
 
-If a deploy target was applied (§6.6), copy the deploy command block from the matching `references/deploy-*.md` verbatim into a `## Deploy` section in `README.md`. The block includes the one-shot `manage.py migrate` step that runs before `docker compose up -d` — without it, the first `up -d --build` hits an empty database and every page 500s.
+For §6.6, use the selected target’s `references/deploy-*.md` to write `## Deploy` in `README.md`. Apply the storage and database variants. For GitHub SSH, document server setup, the push trigger and the versioned release and rollback commands from `references/deploy-github-ssh.md`. The release script owns migrations and readiness checks.
 
 For new projects only (no question — always):
 

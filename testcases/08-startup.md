@@ -104,10 +104,11 @@ docker rmi 08-fly-app:test
 
 Exercise `fly.toml` locally against disposable Postgres, Redis, and MinIO services. No Fly account or remote deploy is needed for this case; report the result as a local production check, not a verified Fly deployment.
 
-1. Build the production image and create the test bucket. Run the exact `[deploy].release_command` parsed from `fly.toml`, using the image's entrypoint and production env. Require exit 0, applied migrations, and a known admin static object in the bucket. Supply every required env var, including S3 and Anymail placeholders; never send mail to Postmark or errors to GlitchTip.
+1. Build the production image and create the test bucket. Run the exact `[deploy].release_command` parsed from `fly.toml`, using the image's entrypoint and the generated `[env]` values. Do not inject a missing `DJANGO_SETTINGS_MODULE` into the test environment. Require exit 0, applied migrations, and a known admin static object in the bucket. Supply every required env var, including S3 and Anymail placeholders; never send mail to Postmark or errors to GlitchTip.
 2. Start the generated web, worker, and Bolt process commands from that image. Require web readiness using the configured healthcheck path and Host header. Create a test user, request it through Bolt, and assert the returned id and username. Require an unknown user to produce a client error rather than a traceback/500.
 3. Save, read, and delete known bytes through Django's configured media storage. Assert the backend is S3 and the object exists in the disposable bucket; a local-filesystem fallback fails the check. Fetch an admin asset using the URL produced by static storage.
-4. Run all generated CI `run:` steps with job/step env and local service addresses, including the production settings check. Require collected tests and exit 0.
+4. Run all generated CI `run:` steps with job/step env and local service addresses, including the production settings check. Use only the workflow's S3 placeholders. Require collected tests and exit 0.
+5. With dummy credentials and metadata access disabled, instantiate the production S3 client twice, first with `AWS_S3_ENDPOINT_URL` absent and then with an empty value. Check that both resolve an AWS endpoint without making network requests.
 
 Bind published ports to loopback, use bounded polls, and register cleanup for this run's containers, network, volumes, and image before starting them. Do not alter application settings or the release command just for the smoke check.
 
@@ -142,7 +143,7 @@ Verify these structural facts:
 
 **Deploy artefacts**
 - `Dockerfile` is multi-stage and pins `--platform=linux/amd64` on both stages so uv installs django-bolt's published `manylinux2014_x86_64` wheel (no `build-essential`, no source compile — there is no aarch64-linux wheel). `builder` runs `uv sync` on a `ghcr.io/astral-sh/uv:python3.13-trixie-slim` image; final `prod` stage uses `python:3.13-slim-trixie` with `/opt/venv/bin` on PATH and no uv binary.
-- `fly.toml` has `[processes]` with `web`, `worker`, `bolt`. The `bolt` process sets `DJANGO_SETTINGS_MODULE=config.settings.bolt`. `[env]` sets `PORT` and `DJANGO_BEHIND_PROXY=True`. `DJANGO_ALLOWED_HOSTS` / `DJANGO_SECRET_KEY` / `DATABASE_URL` go via `fly secrets set` per `deploy-managed.md` — do not hardcode in `[env]`. `[deploy] release_command` runs both migrations and S3 `collectstatic` with shell handling for `&&` (not `uv run` — the slim runtime has no uv). `[[checks]]` (or service health) hits `/readyz`.
+- `fly.toml` has `[processes]` with `web`, `worker`, `bolt`. The `bolt` process sets `DJANGO_SETTINGS_MODULE=config.settings.bolt`. `[env]` sets `PORT`, `DJANGO_BEHIND_PROXY=True` and `DJANGO_SETTINGS_MODULE=config.settings.production`. `DJANGO_ALLOWED_HOSTS` / `DJANGO_SECRET_KEY` / `DATABASE_URL` go via `fly secrets set` per `deploy-managed.md` — do not hardcode in `[env]`. `[deploy] release_command` runs both migrations and S3 `collectstatic` with shell handling for `&&` (not `uv run` — the slim runtime has no uv). `[[checks]]` (or service health) hits `/readyz`.
 - `[checks]` / `[services.checks]` block in `fly.toml` references `/readyz`.
 
 **Health**

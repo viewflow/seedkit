@@ -24,7 +24,7 @@ Generate one task per command the README would otherwise spell out. Include only
 | --- | --- |
 | `install` | `uv sync` |
 | `dev` | `uv run manage.py runserver` |
-| `migrate` | `uv run manage.py migrate` |
+| `migrate` | `uv run manage.py migrate` (see the SQLite cache variant below) |
 | `makemigrations` | `uv run manage.py makemigrations` |
 | `shell` | `uv run manage.py shell` |
 | `superuser` | `uv run manage.py createsuperuser` |
@@ -35,14 +35,15 @@ Generate one task per command the README would otherwise spell out. Include only
 | `collectstatic` | `uv run manage.py collectstatic --noinput` |
 | `worker` | `DJANGO_SETTINGS_MODULE=config.settings.local uv run celery -A config worker -l info` *(celery)* |
 | `tailwind` | `uv run manage.py tailwind runserver` *(tailwind)* |
-| `deploy-migrate` | one-shot `docker compose … run --rm web python manage.py migrate` *(deploy=vps / github-ssh)* |
-| `deploy` | `deploy-migrate` then `docker compose --env-file deploy/.env.prod -f deploy/docker-compose.prod.yml up -d` *(deploy=vps / github-ssh)* or `fly deploy` *(deploy=managed/fly)* |
+| `deploy-migrate` | one-shot `docker compose … run --rm web python manage.py migrate` *(plain VPS only)* |
+| `deploy` | choose the command below for the target picked in §6.6 |
 
-Deploy tasks: only generate when §6.6 deploy target was picked. `--env-file deploy/.env.prod` is required on every compose call — compose auto-loads only `./.env`, and the image line's `${GITHUB_REPOSITORY}` interpolates from that file (`references/deploy-github-ssh.md`).
-- `vps` / `github-ssh`: `deploy` depends on `deploy-migrate` so the one-shot migrate always precedes `up -d` — that's the gap a bare `docker compose up -d --build` hits on first boot against an empty DB.
-  - Exception: the SQLite + Litestream pattern (`references/database.md`) runs `migrate --noinput` inside `entrypoint.sh` on every boot, so skip `deploy-migrate` — `deploy` is a bare `up -d`.
-- `managed` (Fly.io): single `deploy = fly deploy` task — Fly's release command runs migrations, no separate `deploy-migrate` needed.
-- `managed` (Railway / Render): skip — those platforms deploy on `git push`, no task to alias.
+The four runner examples below show **plain VPS** deploy tasks. Replace those tasks when the target differs.
+
+- **VPS** — `deploy` depends on `deploy-migrate`, then runs Compose with `--env-file deploy/.env.prod`. For SQLite + Litestream, omit `deploy-migrate` because the entrypoint owns migrations.
+- **GitHub SSH** — define only `deploy` as `sh deploy/release.sh deploy` in the server checkout. Omit `deploy-migrate` and its dependency in every runner. The script selects the checked-out revision, migrates, recreates Caddy and checks readiness (`references/deploy-github-ssh.md`).
+- **Fly.io** — define only `deploy` as `fly deploy`.
+- **Railway, Render or no deploy target** — omit both tasks.
 
 ## Container dev loop
 
@@ -73,6 +74,24 @@ superuser:
 `-T` on every scripted task: without it `exec` demands a TTY and fails wherever there is none — CI, a hook, a `just` recipe run from an editor. `shell` and `createsuperuser` are the exceptions; both need the TTY they would otherwise be denied.
 
 mise, make and poe take the same bodies. Neither mise nor make has `just`'s variable interpolation, so write the prefix out in each task, or set it once — `[env] DC = "docker compose exec -T web"` in `mise.toml`, `DC = docker compose exec -T web` in a `Makefile` — and use `$DC`.
+
+## SQLite cache
+
+With the SQLite cache, use this `migrate` task in mise. Use the same command in just and make. For poe use `migrate = { shell = "python manage.py migrate && python manage.py createcachetable --database cache" }`.
+
+```toml
+[tasks.migrate]
+run = "uv run manage.py migrate && uv run manage.py createcachetable --database cache"
+```
+
+## GitHub SSH deploy task
+
+Use this replacement for the VPS tasks in `mise.toml`. Use the same command as the entire `deploy` recipe in just, make or poe.
+
+```toml
+[tasks.deploy]
+run = "sh deploy/release.sh deploy"
+```
 
 ## mise.toml
 

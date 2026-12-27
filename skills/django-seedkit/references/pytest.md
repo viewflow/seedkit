@@ -26,16 +26,30 @@ For a single-settings layout, point at `config.settings`. The split layout alrea
 
 ## Seed a smoke test
 
-`pytest` exits 5 ("no tests collected") when a project ships only empty `startapp` stub `tests.py` files — that turns CI (`references/ci.md`) red on the first push. Ship at least one real test per app you touched:
+After §6.2, test the actual endpoints when health checks are enabled. Put the tests in the app that owns the views, or `config/tests.py` if there is no app yet.
 
 ```python
-# users/tests.py
 import pytest
 
 
 @pytest.mark.django_db
-def test_smoke(client):
-    assert client.get("/health/").status_code in (200, 302, 404)
+@pytest.mark.parametrize(("url", "body"), [("/healthz", b"ok"), ("/readyz", b"ready")])
+def test_health(client, url, body):
+    response = client.get(url)
+    assert response.status_code == 200
+    assert response.content == body
+```
+
+When health checks are disabled, test an existing route. For the stock admin use the anonymous redirect.
+
+```python
+from django.urls import reverse
+
+
+def test_admin_requires_login(client):
+    response = client.get(reverse("admin:index"), secure=True)
+    assert response.status_code == 302
+    assert response.url.startswith(reverse("admin:login") + "?")
 ```
 
 ## Run
@@ -46,7 +60,7 @@ uv run pytest -k user        # only tests with "user" in the name
 uv run pytest path/to/tests.py::test_signup
 ```
 
-`pytest-django` builds a fresh `test_<dbname>` from migrations on first run, then reuses it. Add `--create-db` to force a rebuild after a schema change.
+`pytest-django` creates a test database for tests marked `django_db`. With `--reuse-db`, add `--create-db` after a schema change.
 
 ## Coverage
 

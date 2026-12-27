@@ -22,7 +22,7 @@ Extend the project’s effective `STORAGES` mapping. If the project relies on Dj
 
 ## `production.py` only
 
-Wrap the **entire** block in `if not DEBUG:` — including `INSTALLED_APPS += [...]`. The Dockerfile build runs `collectstatic` with `DJANGO_DEBUG=True`; if `dbbackup` is in `INSTALLED_APPS` unconditionally, the build evaluates `env("AWS_ACCESS_KEY_ID")` (no default) and crashes with `ImproperlyConfigured`.
+Keep the entire block inside `if not DEBUG:`. Split settings builds use `DJANGO_DEBUG=True`. Single-file builds use the dummy values from `references/ci.md` for the three required backup variables.
 
 ```python
 if not DEBUG:

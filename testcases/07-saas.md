@@ -51,13 +51,16 @@ Run the foundation + boot check locally. Generate `Dockerfile`, `docker-compose.
 
 ## Boot check
 
-Run the checks in order. Before starting processes or services, wrap the shell blocks in a cleanup script that records child PIDs and resources created by this run and removes them on success or failure. Use a unique Compose project name. For host Postgres, reuse only a database created during this case's foundation step; fail if an unrelated database already has the requested name. Later acceptance subsections run from this project's root.
+Run the checks in order. Before starting processes or services, wrap the shell blocks in a cleanup script that records child PIDs and resources created by this run and removes them on success or failure. Use a unique Compose project name. For host Postgres, reuse only a database created during this case's foundation step; fail if an unrelated database already has the requested name. Later acceptance subsections run from this project's root. Include the temporary cache database in cleanup.
 
 ```sh
 set -eu
 cd 07-vps-sqlite-saas
-uv run manage.py migrate
-uv run manage.py createcachetable --database cache
+# Exercise the shipped setup on a fresh cache database.
+export CACHE_DB_PATH="$PWD/cache-smoke-$$.sqlite3"
+test ! -e "$CACHE_DB_PATH"
+mise run migrate
+uv run manage.py shell -c 'from django.core.cache import cache; cache.set("probe", 42); assert cache.get("probe") == 42'
 uv run manage.py runserver --noreload &
 RUNSERVER_PID=$!
 up=
@@ -106,7 +109,7 @@ Verify these structural facts:
 **Foundation**
 - Files present: `pyproject.toml`, `manage.py`, `config/settings/{base,local,production,test}.py`, `config/routers.py`, `Dockerfile` (multi-stage), `deploy/docker-compose.prod.yml`, `deploy/Caddyfile`, `litestream.yml`, `entrypoint.sh`, `mise.toml`, `.github/workflows/test.yml`, `.pre-commit-config.yaml`, `.env`, `.env.example`, `.dockerignore`, `.gitignore`. No `Dockerfile.dev`, no root `docker-compose.yml` (dev runs on the host; SQLite needs no local services).
 - `.pre-commit-config.yaml` declares hook ids `ruff-check`, `ruff-format`, `uv-lock`, `django-upgrade`, `djade`, and `djhtml`. No `rustywind` hook — this project has no Tailwind.
-- `mise.toml` has `[tasks.deploy]` running `docker compose --env-file deploy/.env.prod -f deploy/docker-compose.prod.yml up -d` and **no** `deploy-migrate` task — the SQLite + Litestream `entrypoint.sh` runs `migrate --noinput` on every boot (`dev-tasks.md` exception).
+- `mise.toml` runs `createcachetable --database cache` after local migration. It has `[tasks.deploy]` running `docker compose --env-file deploy/.env.prod -f deploy/docker-compose.prod.yml up -d` and **no** `deploy-migrate` task — the SQLite + Litestream `entrypoint.sh` runs `migrate --noinput` on every boot (`dev-tasks.md` exception).
 - `pyproject.toml` runtime deps include `django-environ`, `whitenoise`, `django-allauth[mfa]`, `django-axes`, `sentry-sdk`, `structlog`, `django-structlog`, `gunicorn`. **No** `django-csp`, `psycopg`, `celery`, `redis`, `django-dbbackup`, or a standalone Django Tasks package. Dev deps include `pytest`, `pytest-django`, `pyright`, `django-stubs`, `django-stubs-ext`, `ruff`, `pre-commit`.
 
 **Settings split + SQLite mini-prod**

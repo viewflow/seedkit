@@ -74,18 +74,11 @@ Stock `postgres` ships `shared_buffers=128MB` — laptop sizing. On a dedicated 
 
 ## deploy/.env.prod.example — ship this in the repo
 
-Lives next to `deploy/docker-compose.prod.yml`. The compose file references many
-vars; without a checked-in template the first deploy fails with cryptic compose
-errors. Provide every var:
+Put the template beside `deploy/docker-compose.prod.yml`. Include every variable used by Compose. For single-file settings, set `DJANGO_SETTINGS_MODULE=config.settings`.
 
 ```sh
-# Django
-DJANGO_SETTINGS_MODULE=config.settings.production   # Celery worker commands
-                                                    # inherit this.
-                                                    # manage.py defaults to
-                                                    # config.settings.local —
-                                                    # without this, prod runs
-                                                    # with NO security hardening.
+# Django — select production for manage.py and Celery as well as the web server.
+DJANGO_SETTINGS_MODULE=config.settings.production
 DJANGO_SECRET_KEY=
 DJANGO_DEBUG=False
 DJANGO_ALLOWED_HOSTS=example.com,localhost,127.0.0.1,web   # localhost/127.0.0.1 for the

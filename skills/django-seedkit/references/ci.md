@@ -63,8 +63,9 @@ jobs:
       REDIS_URL: redis://localhost:6379       # only when Redis or Celery is wired
       POSTMARK_SERVER_TOKEN: ci-placeholder   # only when django-anymail[postmark] is wired
       ANYMAIL_WEBHOOK_SECRET: ci-placeholder  # only when the Anymail webhook URL is wired
-      AWS_ACCESS_KEY_ID: ci-placeholder       # only when django-dbbackup is wired
-      AWS_SECRET_ACCESS_KEY: ci-placeholder   # only when django-dbbackup is wired
+      AWS_ACCESS_KEY_ID: ci-placeholder       # S3 storage or django-dbbackup
+      AWS_SECRET_ACCESS_KEY: ci-placeholder   # S3 storage or django-dbbackup
+      AWS_STORAGE_BUCKET_NAME: ci-placeholder # S3 storage
       DBBACKUP_BUCKET: ci-placeholder         # only when django-dbbackup is wired
 
     steps:
@@ -83,7 +84,7 @@ jobs:
       # step for a plain `uv run manage.py check` then.
       - run: uv run manage.py check --deploy --fail-level WARNING
         env:
-          DJANGO_SETTINGS_MODULE: config.settings.production
+          DJANGO_SETTINGS_MODULE: config.settings.production  # single file uses config.settings
 
       # Fails when a model change landed without its migration.
       - run: uv run manage.py makemigrations --check --dry-run
