@@ -59,7 +59,6 @@ concurrency:
 
 permissions:
   contents: read
-  packages: write
 
 jobs:
   # The gate: red tests never reach the server. Requires the `workflow_call`
@@ -69,10 +68,15 @@ jobs:
     uses: ./.github/workflows/test.yml
 
   deploy:
+    permissions:
+      contents: read
+      packages: write
     needs: test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - uses: docker/login-action@v4
         with:

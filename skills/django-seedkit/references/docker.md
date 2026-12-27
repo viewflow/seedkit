@@ -53,9 +53,9 @@ name: <project-slug>   # matches pyproject.toml [project].name; isolates volumes
 
 services:
   db:
-    image: postgres:17
+    image: postgres:18
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - pgdata:/var/lib/postgresql
     environment:
       POSTGRES_PASSWORD: postgres
     ports:
@@ -242,13 +242,16 @@ RUN DJANGO_SETTINGS_MODULE=config.settings.production DJANGO_DEBUG=True \
 FROM python:3.13-slim-trixie AS prod
 ENV PATH="/opt/venv/bin:$PATH"
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    postgresql-client \
+# Omit this RUN for SQLite.
+# Use PGDG on both Debian suites so pg_dump matches the PostgreSQL 18 server.
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates wget \
+    && install -d /usr/share/postgresql-common/pgdg \
+    && wget -qO /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc \
+    && . /etc/os-release \
+    && echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt ${VERSION_CODENAME}-pgdg main" > /etc/apt/sources.list.d/pgdg.list \
+    && apt-get update && apt-get install -y --no-install-recommends postgresql-client-18 \
+    && apt-get purge -y --auto-remove wget \
     && rm -rf /var/lib/apt/lists/*
-# postgresql-client ships pg_dump / pg_isready for django-dbbackup and
-# ad-hoc shell debugging. Trixie's client is major 17 — keep it ≥ the
-# `postgres:` image major or pg_dump aborts on "server version mismatch".
-# Drop the line when DB=SQLite — Postgres tools add ~25 MB for nothing.
 
 RUN groupadd --system django && useradd --system --gid django django
 
@@ -292,16 +295,6 @@ For GitHub SSH, `sh deploy/release.sh deploy` runs the migration on the selected
 ### Pitfalls
 
 - **Image tag mismatch.** Builder and runtime must share the same `python3.X` tag **and the same Debian suite** (both `trixie`, or both `bookworm`). The Python tag must match `requires-python` — `uv sync --frozen` refuses to install otherwise. A newer-suite builder with an older-suite runtime fails later, at import time, with `GLIBC_x.xx not found` on any compiled wheel.
-- **Bookworm runtime against `postgres:17`.** Bookworm's apt only carries the major-15 client, so `pg_dump` aborts on "server version mismatch". Add the PGDG repo in the runtime stage instead of the plain `postgresql-client` line:
-  ```dockerfile
-  RUN apt-get update && apt-get install -y --no-install-recommends \
-      wget gnupg ca-certificates \
-      && install -d /usr/share/postgresql-common/pgdg \
-      && wget --quiet -O /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc \
-      && echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt bookworm-pgdg main" > /etc/apt/sources.list.d/pgdg.list \
-      && apt-get update && apt-get install -y --no-install-recommends postgresql-client-17 \
-      && apt-get purge -y --auto-remove wget gnupg \
-      && rm -rf /var/lib/apt/lists/*
-  ```
+- **PostgreSQL backups.** Keep the client at least as new as the database server. Verify `pg_dump --version` in the final image. For existing volumes follow the upgrade steps in `references/database.md`.
 - **`uv sync` hardlink warnings.** `UV_LINK_MODE=copy` (set in the Dockerfile) silences them.
 - **`Ignoring existing virtual environment linked to non-existent Python interpreter`.** A host `.venv` slipped into the image build (missing `.dockerignore` entry). Add `.venv` to `.dockerignore` and `docker build --no-cache`.

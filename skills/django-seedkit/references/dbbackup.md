@@ -96,6 +96,6 @@ And run `dbbackup --encrypt`. Document key rotation in `README.md` — losing th
 
 ## Pitfalls
 
-- Postgres dumps require `pg_dump` in the container `PATH`. The production Dockerfiles in `references/docker.md` already install `postgresql-client` — don't drop that line. The client major must be ≥ the `postgres:` image major or `pg_dump` aborts with "server version mismatch"; Debian trixie ships client 17, matching `postgres:17`.
+- Install `postgresql-client-18` from PGDG as in `references/docker.md`. Check `pg_dump --version` inside the final image and restore a dump into an empty PostgreSQL 18 database.
 - Don't share the media bucket with the backup bucket. One is hot-served, the other is cold and private; mixing them complicates ACLs and lifecycle.
 - Run a *real* restore drill at least once before declaring backups working. Untested backups are not backups.

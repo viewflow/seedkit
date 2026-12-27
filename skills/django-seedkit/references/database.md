@@ -171,25 +171,25 @@ Trade-offs:
 uv add 'psycopg[binary]'
 ```
 
-### Persistent connections
+### Connection lifetime
 
-`env.db()` returns `CONN_MAX_AGE=0` by default — every request opens a new
-Postgres connection. Behind gunicorn this wastes one TCP handshake per
-request. Configure keep-alive via URL query parameters; django-environ
-lifts `conn_max_age`, `conn_health_checks`, `atomic_requests`, and
-`autocommit` to the top of the parsed dict where Django expects them:
+For WSGI with PostgreSQL, reuse healthy connections between requests.
 
 ```sh
-# .env / .env.prod
 DATABASE_URL=postgres://user:pass@host:5432/dbname?conn_max_age=60&conn_health_checks=True
 ```
 
+For ASGI and Channels, apply this after parsing the URL, including URLs supplied by a hosting provider. [Django recommends disabling persistent connections under ASGI](https://docs.djangoproject.com/en/6.1/ref/databases/#persistent-connections).
+
 ```python
-DATABASES = {"default": env.db("DATABASE_URL", default=...)}
+DATABASES["default"]["CONN_MAX_AGE"] = 0
 ```
 
-Safe to keep on the URL even when SQLite is the dev fallback —
-`conn_health_checks` is a no-op there.
+### PostgreSQL 18 volumes
+
+For new Docker databases use `postgres:18` and mount the volume at `/var/lib/postgresql`. The image creates its versioned data directory below that path. Use the same major in CI and for `pg_dump` in the runtime image (`references/docker.md`).
+
+For existing installations, keep the current image and mount until the operator schedules a major upgrade. Record every database, role, extension and volume, including analytics databases. Stop writes, take a verified logical backup with matching tools, then restore roles and databases into a fresh PostgreSQL 18 volume. Verify row counts, migrations and readiness before switching traffic. Keep the old volume intact for rollback. Include the [image layout](https://github.com/docker-library/docs/blob/master/postgres/README.md#pgdata) and [upgrade guide](https://www.postgresql.org/docs/18/upgrading.html) in the deploy notes.
 
 ### Variant A — Postgres on host
 

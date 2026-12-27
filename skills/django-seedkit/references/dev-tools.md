@@ -379,7 +379,7 @@ uv run manage.py lintmigrations --exclude-apps allauth account socialaccount
 
 #### CI step
 
-Add after `uv sync --frozen` and before the test step in `.github/workflows/test.yml`:
+Add after `uv sync --locked` and before the test step in `.github/workflows/test.yml`:
 
 ```yaml
       - run: uv run manage.py lintmigrations --exclude-apps account socialaccount

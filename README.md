@@ -66,6 +66,7 @@ More than 50 Django packages, and most topics offer more than one option — [on
 - **Code quality:** [pytest & coverage](https://pytest-django.readthedocs.io/), [N+1 query detection](https://github.com/taobojlen/django-zeal), [safe migrations](https://github.com/3YOURMIND/django-migration-linter), [linting & formatting](https://docs.astral.sh/ruff/), [type checking](https://microsoft.github.io/pyright/).
 - **Dev experience:** [request profiling](https://github.com/jazzband/django-silk), [auto browser reload](https://github.com/adamchainz/django-browser-reload), [pre-commit hooks](https://pre-commit.com/), [devcontainers](https://containers.dev/).
 - **Ops:** [scheduled DB backups](https://django-dbbackup.readthedocs.io/), [Docker for local dev](https://docs.docker.com/compose/), [auto-HTTPS reverse proxy](https://caddyserver.com/docs/), [managed deploys on Fly/Railway/Render](https://fly.io/docs/django/).
+- **Container deployments** — [Kubernetes](./skills/django-seedkit/references/deploy-kubernetes.md) on an existing cluster or [AWS ECS Fargate](./skills/django-seedkit/references/deploy-ecs.md) with [Terraform](./skills/django-seedkit/references/terraform.md).
 - **CI/CD:** [CI pipeline](https://docs.github.com/en/actions), [deploy over SSH](https://github.com/appleboy/ssh-action).
 
 ## Why a skill and not a prompt

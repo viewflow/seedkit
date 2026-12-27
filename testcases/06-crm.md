@@ -51,7 +51,6 @@ Run the checks in order. Before starting processes or services, wrap the shell b
 
 ```sh
 set -eu
-createdb silk_db || true
 cd 06-silk-lab
 uv run manage.py migrate
 uv run manage.py runserver --noreload &
@@ -72,6 +71,8 @@ kill "$RUNSERVER_PID"
 ### CI acceptance
 
 Before dropping the disposable database, run each generated test-workflow `run:` step locally, in order, with its job and step environment applied. Use a shell with `set -eu`; a nonzero step fails the case. Keep `DJANGO_DEBUG=False`. Supply the workflow's database URL for this case's local Postgres, and only test credentials. Include `lintmigrations`, `makemigrations --check --dry-run`, and pytest. Require collected tests to pass. In a temporary copy, remove the `/readyz` route and confirm the health test fails on the missing endpoint. Do not replace the workflow commands with easier smoke commands.
+
+In a disposable copy add an unused dependency to `pyproject.toml` without updating the lockfile. The generated install step must reject the stale lockfile and leave it unchanged. Confirm the test job uses `contents: read` and checkout sets `persist-credentials: false`.
 
 Security settings were declined: ordinary Django checks must pass without adding production hardening merely to satisfy `check --deploy`. Migration linting must remain registered with `DEBUG=False`, and dev-only apps must remain absent from production settings. Record each executed command and its exit status in the run log. Drop only the `silk_db` database created for this run after these checks, including on failure.
 

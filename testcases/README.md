@@ -101,7 +101,7 @@ Coverage rules. Use these to regenerate the suite when the skill changes.
    - Error reporting: `bugsink` / `sentry` / `glitchtip` / `none`
    - GDPR: `yes` / `no`
    - CI: `yes` / `no`
-   - Deploy target: `vps` / `managed` / `github-ssh`
+   - Deploy target: `vps` / `managed` / `github-ssh` / `kubernetes` / `ecs`
    - Production Dockerfile: multi-stage by default (uv builder → slim runtime) — `references/docker.md`
 
 4. **Respect dependencies between options.** If the skill requires Redis for Celery, the test case must enable Redis. Don't write impossible combinations.
@@ -137,7 +137,7 @@ Regenerate the suite (delete current test files and rewrite from this README) wh
 
 ## Acceptance coverage inside the existing cases
 
-The suite stays at nine projects. Put new acceptance checks in `###` subsections inside `## Boot check` so both build arms receive the same checks; do not put runtime acceptance only in the read-only review.
+The suite has ten cases. Case 10 covers two deployment targets for one project. Put new acceptance checks in `###` subsections inside `## Boot check` so both build arms receive the same checks; do not put runtime acceptance only in the read-only review.
 
 | Case | Additional acceptance |
 |------|-----------------------|
@@ -148,6 +148,7 @@ The suite stays at nine projects. Put new acceptance checks in `###` subsections
 | 07 | Verify the local migration task initializes a fresh cache. Boot the production Compose stack, preserve data across restart, and restore a known SQLite record from a disposable Litestream replica. |
 | 08 | Execute the release command with the generated environment, check default AWS endpoints and S3 static/media operations, and exercise production web and Bolt processes. |
 | 09 | Verify the task runner uses the same revision as the release script. Check backup integration upgrades with a user edit, loss of DB readiness, and web/worker/config rollback. Inspect image layers for fake env secrets, deploy two local releases, roll back, and restore a database backup into an empty database. |
+| 10 | Validate Kubernetes and Terraform files locally. Check both release scripts with command stubs, including failed migrations. |
 
 For every case, run fenced shell checks with `set -eu` and initialize readiness flags before polling. Register cleanup before starting background processes or creating containers; cleanup must run on failure as well as success. Use unique resource names and remove only resources created by that run. Run each section from the directory it specifies; later sections without `cd` start at the generated project root.
 

@@ -43,6 +43,8 @@ The four runner examples below show **plain VPS** deploy tasks. Replace those ta
 - **VPS** — `deploy` depends on `deploy-migrate`, then runs Compose with `--env-file deploy/.env.prod`. For SQLite + Litestream, omit `deploy-migrate` because the entrypoint owns migrations.
 - **GitHub SSH** — define only `deploy` as `sh deploy/release.sh deploy` in the server checkout. Omit `deploy-migrate` and its dependency in every runner. The script selects the checked-out revision, migrates, recreates Caddy and checks readiness (`references/deploy-github-ssh.md`).
 - **Fly.io** — define only `deploy` as `fly deploy`.
+- **Kubernetes** — run `bash deploy/kubernetes/release.sh` with the operator-supplied image digest, context and namespace.
+- **ECS Fargate** — document the task, migration and service plan stages in the README. Keep Terraform apply separate from local tasks.
 - **Railway, Render or no deploy target** — omit both tasks.
 
 ## Container dev loop

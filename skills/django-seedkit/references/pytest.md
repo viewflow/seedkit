@@ -110,4 +110,4 @@ Add `htmlcov/` and `.coverage` to `.gitignore`.
 
 ## CI
 
-`references/ci.md`'s GitHub Actions workflow runs `uv run pytest` after `uv sync --frozen`. The dev deps installed above are what makes that step actually succeed.
+`references/ci.md`'s GitHub Actions workflow runs `uv run pytest` after `uv sync --locked`. The dev deps installed above are what makes that step actually succeed.

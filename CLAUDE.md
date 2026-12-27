@@ -7,7 +7,7 @@ Layout:
 - `.claude-plugin/plugin.json` — the plugin manifest. `.claude-plugin/marketplace.json` — this repo
   serving as its own single-plugin marketplace.
 - `skills/django-seedkit/SKILL.md` + `skills/django-seedkit/references/*.md` — the skill itself.
-- `testcases/0[1-9]-*.md` — scripted runs that exercise the skill end-to-end. Specs, not scripts: the
+- `testcases/[0-9][0-9]-*.md` — scripted runs that exercise the skill end-to-end. Specs, not scripts: the
   harness that runs them lives elsewhere.
 
 Two sibling repos hold everything that is not the skill. Keep it that way — a plugin repo is downloaded

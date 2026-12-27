@@ -13,7 +13,7 @@ uv init --bare {project_slug}     # --bare: no main.py / README.md / .python-ver
 cd {project_slug}
 # Pin to Django 6.1's floor BEFORE `uv add` — uv init's host pin is too tight.
 sed -i.bak -E 's/^requires-python = .*/requires-python = ">=3.12"/' pyproject.toml && rm pyproject.toml.bak
-uv add 'django>=6.1,<7.0' django-environ
+uv add 'django>=6.1.4,<7.0' django-environ
 uv run django-admin startproject config .
 ```
 

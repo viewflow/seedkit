@@ -48,15 +48,12 @@ No trailing slash — kubelets / Caddy / Fly probes call exactly `/healthz`.
 
 - **Caddy / nginx** (`references/deploy-vps.md`): `health_uri /healthz` block on the upstream.
 - **Fly.io** (`references/deploy-managed.md`): a `[[services.http_checks]]` block in `fly.toml` with `path = "/readyz"`.
+- **Kubernetes** (`references/deploy-kubernetes.md`) — use `/healthz` for startup and liveness, `/readyz` for readiness. Set a matching Host header.
+- **ECS Fargate** (`references/deploy-ecs.md`) — target group checks use `/readyz` and a task IP as Host.
 - **GitHub Actions deploy** (`references/deploy-github-ssh.md`): post-deploy curl `/readyz` before declaring success.
 
 If any deploy reference is applied, **also** add the matching probe wiring there. Don't leave the endpoint dangling.
 
-## Allowed hosts gotcha
+## Probe hosts
 
-Probes hit the container by IP, not hostname. Either:
-
-- Add the platform's probe IP / `*` to `ALLOWED_HOSTS` (Fly does this automatically; check before adding).
-- Or run probes against the public hostname (slower path, more failure modes).
-
-Don't strip the `Host`-header check globally to make probes work. Scope the bypass to the probe view if needed.
+Keep `ALLOWED_HOSTS` limited to the application's domains and any loopback hosts used for local checks. Set the HTTP probe's Host header to an allowed domain on Fly and Kubernetes. For an AWS load balancer that sends a task IP, use the readiness-only middleware in `references/deploy-ecs.md`.

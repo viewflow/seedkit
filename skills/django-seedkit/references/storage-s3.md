@@ -155,6 +155,10 @@ docker compose --env-file deploy/.env.prod -f deploy/docker-compose.prod.yml up 
 
 Enable versioning on the media bucket (provider console or `aws s3api put-bucket-versioning`) — it's the undo button for accidental overwrites and deletes, and the reason `dbbackup`'s `mediabackup` is skipped on this path.
 
+## Kubernetes and ECS
+
+Include `collectstatic --noinput` in the migration Job or one-off Fargate task using the production runtime credentials. See `references/deploy-kubernetes.md` and `references/deploy-ecs.md`.
+
 ## Managed — fly.toml
 
 Keep the `[env]` block from `references/deploy-managed.md` so both commands load the production storage backend. Replace its `[deploy]` block with the following.

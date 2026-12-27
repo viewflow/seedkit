@@ -73,10 +73,23 @@ AXES_HANDLER = 'axes.handlers.cache.AxesCacheHandler'
 
 Pick the matching package for the chosen Auth flow:
 
-- **`django-allauth`** → use the built-in **`allauth.mfa`** (`uv add 'django-allauth[mfa]'`). MFA ships inside django-allauth itself; the third-party `allauth-2fa` package is unmaintained — do **not** install it. Add `allauth.mfa` to `INSTALLED_APPS`, include `allauth.mfa.urls` in the `accounts/` include, and run migrations. Users opt in from the account page; templates ship with allauth.
+- **`django-allauth`** → `uv add 'django-allauth[mfa]'`. Add `allauth.mfa` to `INSTALLED_APPS`. The existing `include("allauth.urls")` mounts the MFA routes. Run migrations. Users enrol from the account page.
 - **`django-mail-auth` or stock auth** → use **`django-otp`** with its bundled TOTP plugin (`uv add 'django-otp[qrcode]'`). Adds `django_otp`, `django_otp.plugins.otp_totp` to `INSTALLED_APPS`, `django_otp.middleware.OTPMiddleware` to `MIDDLEWARE` (after `AuthenticationMiddleware`). Wire admin login through `django_otp.admin.OTPAdminSite` if 2FA on `/admin/` is wanted.
 
 For both: run migrations, then ship a UI flow for the user to enrol a TOTP secret (`allauth.mfa` includes templates; `django-otp` does not — wire your own).
+
+### Django admin with allauth MFA
+
+In `config/urls.py` wrap the login of each admin site before registering its URLs. This applies [allauth's login checks](https://docs.allauth.org/en/latest/common/admin.html) to staff with an enrolled factor.
+
+```python
+from allauth.account.decorators import secure_admin_login
+from django.contrib import admin
+
+admin.site.login = secure_admin_login(admin.site.login)  # pyright: ignore[reportAttributeAccessIssue]
+```
+
+Test an enrolled staff account through the browser flow. Follow the redirect to allauth, submit the password, check that the session is still anonymous, then submit a current TOTP code and verify the admin index loads.
 
 ### Settings — `production.py` only when allauth.mfa is used
 

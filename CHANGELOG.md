@@ -4,14 +4,23 @@ Versioned `YY.WW.D` — `date +%y.%V.%u` — year / ISO week / ISO weekday. One 
 
 ## 26.52.7 — 2026-12-27
 
+### Added
+- Generate Kubernetes manifests and AWS ECS Fargate deployments with Terraform. Gate each rollout on a one-off migration using the candidate image.
+
+### Changed
+- Use Django 6.1.4 or newer for new projects, PostgreSQL 18 for Docker and CI, and matching backup tools. Check lockfile freshness and limit workflow token permissions.
+
 ### Fixed
+- Validate Stripe plans, deduplicate checkout retries and use named return routes. Route staff login through allauth when MFA is enabled.
+- Disable persistent database connections for ASGI, preserve Fly.io secrets across releases and pin setup-uv to the published v10.4.2 commit.
 - Build single-file WhiteNoise manifests with development apps disabled. Use production storage for managed releases and provide S3 defaults for AWS and CI.
 - Reconcile Stripe subscription access against current subscriptions and retry failed or overlapping updates.
 - Initialize SQLite cache tables during local setup and test the actual health routes.
 - Route GitHub SSH deploy tasks through the same revision and readiness checks as the workflow.
 
 ### Testcases and harness
-- Cover these paths in cases 02 and 05–09. Update model defaults and parse Antigravity tool events.
+- Add case 10 for local validation of both deployment targets and their migration gates.
+- Check payment retries, MFA, ASGI and deployment settings in cases 02 and 04–09. Update model defaults and parse Antigravity tool events.
 
 ## 26.48.4 — 2026-11-26
 

@@ -89,6 +89,10 @@ docker run --rm 07-vps-sqlite-saas:test id -un | grep -q '^django$'
 docker rmi 07-vps-sqlite-saas:test
 ```
 
+### Staff MFA
+
+Add and run a Django client test for a staff member enrolled in TOTP. The admin sign-in must enter the allauth flow, remain anonymous after a correct password and reach the admin index only after a valid second factor. Use a fresh test database.
+
 ### Production acceptance
 
 Build the production image and run the generated production Compose stack under a unique project name. Use local image tags, a disposable MinIO bucket, and named volumes owned by this run. Override only infrastructure addresses, image tags, credentials, and Caddy's public listener (use loopback HTTP with `DJANGO_SECURE_SSL_REDIRECT=False` for this drill; TLS issuance is not tested). Preserve the generated entrypoint, migrations, storage backends, service commands, and healthchecks. Record the resolved Compose configuration without secret values.
@@ -125,7 +129,7 @@ Verify these structural facts:
 - `users/models.py` defines `User` extending `AbstractUser`. `AUTH_USER_MODEL = "users.User"`. `users/migrations/0001_initial.py` exists.
 - `INSTALLED_APPS` includes `allauth`, `allauth.account`, `allauth.mfa`, `django.contrib.sites`, `axes`. NOT `allauth_2fa` (deprecated).
 - `MIDDLEWARE` ends with `axes.middleware.AxesMiddleware`. `AUTHENTICATION_BACKENDS` starts with `axes.backends.AxesBackend`.
-- `accounts/` URL include in `config/urls.py` mounts both `allauth.urls` and `allauth.mfa.urls`. `MFA_SUPPORTED_TYPES` and `MFA_TOTP_ISSUER` defined. `ACCOUNT_REAUTHENTICATION_REQUIRED = True` in `production.py` only.
+- `accounts/` URL include in `config/urls.py` mounts `allauth.urls` including its MFA routes. The admin login uses `secure_admin_login`. `MFA_SUPPORTED_TYPES` and `MFA_TOTP_ISSUER` defined. `ACCOUNT_REAUTHENTICATION_REQUIRED = True` in `production.py` only.
 
 **Logging + Sentry**
 - `structlog` configured in `base.py`. `LOGGING` at module scope. `django_structlog.middlewares.RequestMiddleware` in `MIDDLEWARE` directly after `AuthenticationMiddleware`. `django_structlog` in `INSTALLED_APPS`.

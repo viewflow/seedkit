@@ -15,6 +15,9 @@ on:
   pull_request:
   workflow_call:       # lets deploy.yml run this workflow as its test gate
 
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -23,7 +26,7 @@ jobs:
       # Drop this block when DB=SQLite — the sqlite `DATABASE_URL` below
       # needs no service container.
       postgres:
-        image: postgres:17
+        image: postgres:18
         env:
           POSTGRES_PASSWORD: postgres
         ports:
@@ -70,12 +73,14 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
         with:
           enable-cache: true
 
-      - run: uv sync --frozen
+      - run: uv sync --locked
 
       # Only when security settings were applied (`references/security.md`).
       # Catches security-setting regressions (SSL_REDIRECT without proxy,

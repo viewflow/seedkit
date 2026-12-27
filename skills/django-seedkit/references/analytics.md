@@ -144,13 +144,13 @@ services:
     depends_on: [umami-db]
 
   umami-db:
-    image: postgres:16-alpine
+    image: postgres:18-alpine
     environment:
       POSTGRES_DB: umami
       POSTGRES_USER: umami
       POSTGRES_PASSWORD: ${UMAMI_DB_PASSWORD}
     volumes:
-      - umami_pgdata:/var/lib/postgresql/data
+      - umami_pgdata:/var/lib/postgresql
 
 volumes:
   umami_pgdata:
@@ -183,13 +183,13 @@ services:
     depends_on: [shynet-db]
 
   shynet-db:
-    image: postgres:16-alpine
+    image: postgres:18-alpine
     environment:
       POSTGRES_DB: shynet
       POSTGRES_USER: shynet
       POSTGRES_PASSWORD: ${SHYNET_DB_PASSWORD}
     volumes:
-      - shynet_pgdata:/var/lib/postgresql/data
+      - shynet_pgdata:/var/lib/postgresql
 
 volumes:
   shynet_pgdata:

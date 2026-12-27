@@ -15,7 +15,7 @@ Before asking any §5/§6 question, build a map of what's already wired. Read ea
 - `Dockerfile`, `docker-compose.yml`, `deploy/docker-compose.prod.yml`, `.devcontainer/` — which deploy artefacts already exist.
 - `.pre-commit-config.yaml` — existing hook set.
 - `.github/workflows/` — CI presence and shape.
-- Deploy artefacts — `fly.toml`, `Caddyfile`, deploy scripts, GitHub-SSH workflow, `dbbackup` settings.
+- Deploy artefacts — `fly.toml`, `Caddyfile`, Kubernetes manifests, ECS task definitions, Terraform modules and backend configuration, deploy scripts, GitHub-SSH workflow, `dbbackup` settings.
 
 **Map findings to the eight groups**
 

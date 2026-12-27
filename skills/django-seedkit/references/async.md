@@ -33,6 +33,8 @@ uv add 'uvicorn[standard]' uvicorn-worker gunicorn
 
 Only one of `wsgi.py` / `asgi.py` gets the production pointer — whichever the deploy actually loads.
 
+For both ASGI variants set `CONN_MAX_AGE` to zero after parsing `DATABASE_URL` as in `references/database.md`.
+
 ## Dockerfile `CMD`
 
 ```dockerfile

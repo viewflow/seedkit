@@ -121,13 +121,13 @@ services:
     # `volatile-lru` maxmemory policy evicts the app's cache to hold them.
 
   glitchtip-db:
-    image: postgres:16-alpine
+    image: postgres:18-alpine
     environment:
       POSTGRES_DB: glitchtip
       POSTGRES_USER: glitchtip
       POSTGRES_PASSWORD: ${GLITCHTIP_DB_PASSWORD}
     volumes:
-      - glitchtip_pgdata:/var/lib/postgresql/data
+      - glitchtip_pgdata:/var/lib/postgresql
 
 volumes:
   glitchtip_pgdata:

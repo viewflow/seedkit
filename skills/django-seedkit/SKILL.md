@@ -1,6 +1,6 @@
 ---
 name: django-seedkit
-description: Bootstrap a new Django project, or add components — auth (allauth, magic-link, axes, 2FA), payments (Stripe, dj-stripe), REST (django-modern-rest, django-bolt), Celery / Django Tasks, async views & WebSockets (ASGI, uvicorn worker, django-channels, channels-redis), Tailwind+DaisyUI, favicon, SEO meta tags + sitemap, HTML email templates, S3 storage, structlog, healthchecks, Docker, CI, deploy (VPS / Fly / GitHub-SSH), dbbackup, Sentry/Bugsink — to an existing Django codebase. Use whenever the user wants to scaffold Django, integrate a Django package, set up async / WebSockets, set up production deploys, wire CI/CD, or extend an existing Django project.
+description: Bootstrap a new Django project, or add components — auth (allauth, magic-link, axes, 2FA), payments (Stripe, dj-stripe), REST (django-modern-rest, django-bolt), Celery / Django Tasks, async views & WebSockets (ASGI, uvicorn worker, django-channels, channels-redis), Tailwind+DaisyUI, favicon, SEO meta tags + sitemap, HTML email templates, S3 storage, structlog, healthchecks, Docker, CI, deploy (VPS / Fly / GitHub-SSH / Kubernetes / AWS ECS Fargate with Terraform), dbbackup, Sentry/Bugsink — to an existing Django codebase. Use whenever the user wants to scaffold Django, integrate a Django package, set up async / WebSockets, set up production deploys, wire CI/CD, or extend an existing Django project.
 metadata:
   version: 26.52.7
 ---
@@ -129,7 +129,9 @@ Only ask when request handling is `asgi+channels` — Foundation §2.4 for new p
 3. Error reporting: `bugsink` / `sentry` / `glitchtip` / `none`. **Default none.** → `references/error-reporting.md`
 4. GDPR helpers: yes / no. **Default no.** → `references/gdpr.md`
 5. CI on GitHub Actions: yes / no. **Default no.** → `references/ci.md`
-6. Deploy target: `vps` / `managed` / `github-ssh` / `none`. **Default none.** → `references/deploy-vps.md` / `references/deploy-managed.md` / `references/deploy-github-ssh.md` Any target other than `none` applies `references/docker.md` first — all three deploy references build on its multi-stage production image. With `none`, skip the production Dockerfile; the local services compose from §2.5 / §5.3 stands on its own (with the container dev loop, so does the `dev` stage — a `Dockerfile` holding only that stage is the expected output).
+6. Deploy target: `vps` / `managed` / `github-ssh` / `kubernetes` / `ecs` / `none`. **Default none.** Apply `references/docker.md` first for any production target. With `none`, keep only the selected development services and dev stage.
+   - `vps` → `references/deploy-vps.md`. `managed` → `references/deploy-managed.md`. `github-ssh` → `references/deploy-github-ssh.md`.
+   - `kubernetes` → `references/deploy-kubernetes.md` for an existing cluster. `ecs` → `references/deploy-ecs.md` and `references/terraform.md` for AWS Fargate. For multiple targets reuse one image. Confirm external PostgreSQL, shared storage, secret sources and the existing platform inputs. Keep local services separate from cloud resources. Generate deployment files and operator instructions. Deploy only on explicit request.
    - If `vps` or `github-ssh`: database backups via `django-dbbackup`? **Default yes.** → `references/dbbackup.md` Both deploy to self-managed hosts. Skip for `managed` — those platforms ship native backups. Also skip when DB=SQLite + deploy=`vps` if Litestream is already wired (see `references/database.md`) — Litestream replicates every WAL frame, so dbbackup snapshots are redundant.
 
 ### 7. Final smoke — user-driven, new projects only

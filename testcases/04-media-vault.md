@@ -50,6 +50,8 @@ Run the checks in order. Before starting processes or services, wrap the shell b
 set -eu
 cd 04-media-vault
 docker compose up -d --wait             # db + redis + minio only
+docker compose exec -T db psql -U postgres -Atc "SHOW server_version_num" | grep -Eq '^18[0-9]{4}$'
+DATABASE_URL='postgres://postgres:example@localhost:5432/vault?conn_max_age=60' uv run manage.py shell -c 'from django.conf import settings; assert settings.DATABASES["default"]["CONN_MAX_AGE"] == 0'
 uv run manage.py migrate
 uv run manage.py createsuperuser --noinput || true
 # Start uvicorn on the host in the background — runserver doesn't upgrade WS.
@@ -97,7 +99,7 @@ Verify these structural facts:
 
 **Foundation**
 - Files present: `pyproject.toml`, `manage.py`, `config/settings/{base,local,production}.py`, `config/asgi.py`, `config/routing.py`, `docker-compose.yml`, `.env`, `.env.example`, `.gitignore`. No `Dockerfile.dev` (dev runs on the host).
-- `docker-compose.yml` defines local services only — `db`, `redis`, `minio`. No `web` and no `worker` service: Django and uvicorn run on the host via `uv run …`. Named volumes for `pgdata` and `miniodata`.
+- `docker-compose.yml` uses `postgres:18` with a volume at `/var/lib/postgresql` and defines local services only — `db`, `redis`, `minio`. No `web` and no `worker` service: Django and uvicorn run on the host via `uv run …`. Named volumes for `pgdata` and `miniodata`.
 - `pyproject.toml` runtime deps include `psycopg[binary]`, `django-storages[s3]` (or `boto3`), `django-cors-headers`, `django-modern-rest[msgspec,openapi]`, `channels`, `channels-redis`, `daphne`, `uvicorn`, `gunicorn`, `pyjwt`, `structlog`, `django-structlog`. Dev deps include `ruff`, `pyright`, `django-stubs`, `django-stubs-ext`.
 
 **Settings**

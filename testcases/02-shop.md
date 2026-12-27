@@ -50,6 +50,10 @@ Run the checks in order. Before starting processes or services, wrap the shell b
 
 Before running the shell checks, add Django client tests with mocked Stripe calls. Test activation, cancellation and a delayed update carrying the old active status. Access must stay revoked. Deliver the deletion again while a second subscription is trialing and require access to stay enabled. Simulate a failed Stripe lookup and require a retryable response with access unchanged. Use a disposable test database and keep Stripe offline.
 
+### Checkout
+
+With Stripe mocked, reject GET and unknown prices before calling the API. Render the authenticated plan form and post the same submission twice. Verify the idempotency key matches across retries, and a new form gets a new key. Validate arguments against the installed Stripe SDK. Follow every success, cancellation and portal return URL locally. None may grant access. For the single-plan shop, an existing subscription should open the portal even before the webhook arrives.
+
 ### Local checks
 
 ```sh
@@ -107,7 +111,7 @@ docker network create shop-smoke
 docker run -d --name shop-smoke-db --network shop-smoke \
     -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=shop_db \
     --health-cmd='pg_isready -U postgres' --health-interval=2s --health-retries=10 \
-    postgres:17
+    postgres:18
 # Bound the wait so an unhealthy database fails the case.
 db_up=
 for i in $(seq 1 30); do
@@ -218,6 +222,6 @@ Verify these structural facts:
 **Pages + billing**
 - `pages/` app with `IndexView(TemplateView)` wired at `/`. `liveness`, `readiness`, `robots_txt` views live in `config/views.py` (per `healthcheck.md` / `robots.md`); `config/urls.py` wires `path('healthz', ...)`, `path('readyz', ...)` (no trailing slash), and `path('robots.txt', ...)`.
 - `billing/` app with `create_checkout_session`, `customer_portal`, `stripe_webhook` views. Webhook decorated with `@csrf_exempt` AND `@require_POST`. Webhook verifies the raw request body via `stripe.Webhook.construct_event` and reconciles current customer subscriptions on creation, update and deletion.
-- `STRIPE_PUBLISHABLE_KEY`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` listed in `.env.example`. `billing/` URLs included in `config/urls.py`.
+- `STRIPE_PRICE_IDS`, `STRIPE_PUBLISHABLE_KEY`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` listed in `.env.example`. `billing/` URLs included in `config/urls.py`.
 
 Report only issues that (i) prevent the scaffold from booting, (ii) violate one of the structural assertions above, or (iii) are an outright security hole. Skip nitpicks (docstrings, style, hypothetical scaling, "consider adding X"). Do not propose refactors, abstractions, retries, defensive checks, or hardening the prompt did not ask for. If unsure, omit it. Do NOT create, generate, or modify any files. Do NOT invoke any skill. Be brief; top issues first; "No issues found." is a valid report.

@@ -25,7 +25,7 @@ primary_region = "iad"
 #                              Without it ALLOWED_HOSTS=[] and DEBUG=False
 #                              return 400 for every request.
 #   DJANGO_CSRF_TRUSTED_ORIGINS — https://<host> for each allowed host
-#   DATABASE_URL             — auto-set by `fly postgres attach`
+#   DATABASE_URL             — auto-set by `fly mpg attach`
 #   DJANGO_MAIL_HOST          — see references/email.md
 #   SENTRY_DSN               — if error-reporting wired
 
@@ -55,6 +55,8 @@ primary_region = "iad"
     interval = "15s"
     timeout  = "2s"
     path     = "/readyz"
+    [services.http_checks.headers]
+      Host = "example.com"
 ```
 
 ### Per-process env (multi-process apps)
@@ -70,17 +72,25 @@ primary_region = "iad"
 
 ### Commands
 
+For a new app only, replace `example.com` in the health check and environment with the same public hostname. Use the region in `fly.toml` for the database. Skip database creation and attachment when an external `DATABASE_URL` is already configured. Set the secret key once and keep it across releases.
+
 ```sh
 fly launch --no-deploy
-fly postgres create
-fly postgres attach <db-name>
+fly mpg create --region iad
+# Set CLUSTER_ID to the cluster ID printed above.
+fly mpg attach "$CLUSTER_ID" --hide-connection-string
 fly secrets set \
     DJANGO_SECRET_KEY=$(python -c 'import secrets; print(secrets.token_urlsafe(50))') \
-    DJANGO_ALLOWED_HOSTS=$(fly status -j | jq -r '.Hostname'),example.com \
+    DJANGO_ALLOWED_HOSTS=example.com \
     DJANGO_CSRF_TRUSTED_ORIGINS=https://example.com \
     DJANGO_MAIL_HOST=smtp.example.com \
-    DJANGO_MAIL_USERNAME=<username> \
-    DJANGO_MAIL_PASSWORD=<password>
+    DJANGO_MAIL_USERNAME="$SMTP_USERNAME" \
+    DJANGO_MAIL_PASSWORD="$SMTP_PASSWORD"
+```
+
+Run the following for the first and all subsequent releases. Keep the existing database, hostname and secrets on repeat deployments.
+
+```sh
 fly deploy
 ```
 
